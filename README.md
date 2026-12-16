@@ -10,6 +10,21 @@ A semi-automatic remote power-on and remote-control playbook for Windows PCs on 
 
 > 本仓库是联用方案与部署说明；具体实现分别在 [win-wifi-portal-autologin](https://github.com/VivrerviV/win-wifi-portal-autologin) 和 [campus-wifi-guard](https://github.com/VivrerviV/campus-wifi-guard)。
 
+## 开发初衷与价值
+
+**真实场景**：电脑放在实验室，人不在跟前；校园网每次联网都要通过网页认证。平时远程控制没问题，但实验室一旦意外断电或电脑重启，Wi-Fi 不会自己认证，远程控制软件也就连不上，远程办公被迫中断。
+
+**以前只能二选一**：
+
+- 亲自跑一趟实验室，按开机键、打开浏览器登录校园网；
+- 或请人帮忙按开机键——但得把 Windows 密码告诉对方，开机后对方还可能看到电脑里的文件，既不踏实也不方便。
+
+**这套程序做的事**：把人工环节压缩到只剩“上电”这一步——外接自动开机硬件远程通电，或者请人帮忙点一下开机键；剩下的全部自动完成：
+
+> Windows 自动登录直达桌面 → 冷启动连上校园网并完成门户认证 → 后台守护持续在线、掉线自动重认证 → 远程控制软件直连桌面，开始远程办公。
+
+**价值**：让一台放在实验室、连着“需要网页认证的校园网”的电脑，也能像远程服务器一样随叫随到——**不用为一次断电专程跑一趟，也不用把 Windows 密码和电脑里的文件交给别人**。不使用时，用一键开关关闭整套自动登录，电脑恢复为“开机需输入密码”的普通状态；需要时再一键开启。
+
 ## 方案链路
 
 ```text
@@ -42,6 +57,20 @@ Windows 自动登录（可选）          win-wifi-portal-autologin · autologon
 - **win-wifi-portal-autologin** 正好补上两段：可选的 Windows 自动登录（`AutoAdminLogon` + LSA Secret）直达桌面；彻底关机后的冷启动流程（等待 USB 无线网卡就绪、完全无信号时最多重启一次、连接目标 Wi-Fi 并完成首次门户认证）；
 - 两者都面向 Windows 10/11，均通过计划任务自启、用 Windows DPAPI 加密保存门户凭据、支持深澜 Srun 与通用 HTML 表单门户、无第三方 npm/pip 依赖、只访问本机与所在网络的探测点/认证门户。
 
+## 一键开关：整套功能一键开 / 关
+
+开机侧的 `win-wifi-portal-autologin` 自带**一键开关**，不用分别设置 Windows 自动登录和开机任务：
+
+| 入口 | 作用 |
+| --- | --- |
+| `switch_on.cmd` | **一键开启**：开启 Windows 开机自动登录直达桌面，并启用开机任务 `WiFiPortal-AutoLogin`（任务不存在时自动调用 `install_task.ps1` 安装） |
+| `switch_off.cmd` | **一键关闭**：清除 Windows 自动登录配置并禁用 `WiFiPortal-AutoLogin` 任务；不删除程序、`config.json`、门户凭据与已保存的密码副本，随时可再一键开启 |
+| `switch_status.cmd` | 只读查看当前状态：已开启 / 已关闭 / 部分开启 |
+
+- 首次一键开启会弹窗要求输入**一次**当前 Windows 账户密码并校验，随后保存一份仅当前 Windows 用户可解密的 DPAPI 加密副本（`windows_password.dat`），之后反复切换无需再次输入密码（改了 Windows 密码则自动重新提示）；
+- 切换需要管理员授权（UAC）；
+- 一键开关控制的是 **Windows 开机自动登录 + 开机任务 `WiFiPortal-AutoLogin`**，不影响驻留侧的 `CampusWiFiGuard-Monitor` 监控任务。
+
 ## 部署步骤
 
 ### 1. 开机侧：win-wifi-portal-autologin
@@ -51,7 +80,7 @@ Windows 自动登录（可选）          win-wifi-portal-autologin · autologon
 3. 运行 `run_once.cmd` 立即试跑一次开机流程，或运行 `diagnose_network.cmd` 做只读诊断。
 4. 运行 `install_autostart.cmd` 注册开机任务 `WiFiPortal-AutoLogin`（用户登录后延迟 10 秒隐藏运行 `auto_login.js`）。
 5. 需要真正无人值守进入桌面时，以管理员身份运行 `enable_autologon.cmd` 开启 Windows 自动登录（仅限可信的个人电脑；不需要时用 `disable_autologon.cmd` 关闭）。
-6. **一键开关（同步提供）**：`win-wifi-portal-autologin` 还提供 `switch_on.cmd` / `switch_off.cmd` / `switch_status.cmd`，一次双击即可同时开启或关闭 **Windows 开机自动登录 + 开机任务 `WiFiPortal-AutoLogin`**。首次一键开启会输入一次 Windows 密码并保存 DPAPI 加密副本 `windows_password.dat`，之后切换只需确认 UAC；关闭不删除配置、门户凭据和程序文件，随时可再一键开启。
+6. 也可以用**一键开关**代替第 4、5 步并统一收放：`switch_on.cmd` 一键开启整套开机自动登录，`switch_off.cmd` 一键关闭，`switch_status.cmd` 查看状态（详见上文《一键开关》）。
 7. 组合使用时**不要**运行 `install_monitor.cmd`（长期守护交给 campus-wifi-guard，避免装两套监控）。一键开关只控制 Windows 自动登录与 `WiFiPortal-AutoLogin`，不会影响驻留侧的 `CampusWiFiGuard-Monitor` 任务。
 
 ### 2. 驻留侧：campus-wifi-guard
