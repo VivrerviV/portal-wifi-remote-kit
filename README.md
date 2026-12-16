@@ -51,7 +51,8 @@ Windows 自动登录（可选）          win-wifi-portal-autologin · autologon
 3. 运行 `run_once.cmd` 立即试跑一次开机流程，或运行 `diagnose_network.cmd` 做只读诊断。
 4. 运行 `install_autostart.cmd` 注册开机任务 `WiFiPortal-AutoLogin`（用户登录后延迟 10 秒隐藏运行 `auto_login.js`）。
 5. 需要真正无人值守进入桌面时，以管理员身份运行 `enable_autologon.cmd` 开启 Windows 自动登录（仅限可信的个人电脑；不需要时用 `disable_autologon.cmd` 关闭）。
-6. 组合使用时**不要**运行 `install_monitor.cmd`（长期守护交给 campus-wifi-guard，避免装两套监控）。
+6. **一键开关（同步提供）**：`win-wifi-portal-autologin` 还提供 `switch_on.cmd` / `switch_off.cmd` / `switch_status.cmd`，一次双击即可同时开启或关闭 **Windows 开机自动登录 + 开机任务 `WiFiPortal-AutoLogin`**。首次一键开启会输入一次 Windows 密码并保存 DPAPI 加密副本 `windows_password.dat`，之后切换只需确认 UAC；关闭不删除配置、门户凭据和程序文件，随时可再一键开启。
+7. 组合使用时**不要**运行 `install_monitor.cmd`（长期守护交给 campus-wifi-guard，避免装两套监控）。一键开关只控制 Windows 自动登录与 `WiFiPortal-AutoLogin`，不会影响驻留侧的 `CampusWiFiGuard-Monitor` 任务。
 
 ### 2. 驻留侧：campus-wifi-guard
 
@@ -93,7 +94,7 @@ Windows 自动登录（可选）          win-wifi-portal-autologin · autologon
 
 ## 相关项目
 
-- [win-wifi-portal-autologin](https://github.com/VivrerviV/win-wifi-portal-autologin) — Windows Wi-Fi 自动连接、认证门户自动登录、冷启动恢复、可选 Windows 自动登录
+- [win-wifi-portal-autologin](https://github.com/VivrerviV/win-wifi-portal-autologin) — Windows Wi-Fi 自动连接、认证门户自动登录、冷启动恢复、可选 Windows 自动登录，并同步提供一键开启/关闭整套自动登录的开关
 - [campus-wifi-guard](https://github.com/VivrerviV/campus-wifi-guard) — 轻量级 Windows 校园网后台守护：探测、自动回连、按需认证
 - [process-egress-lab](https://github.com/VivrerviV/process-egress-lab) — Windows 进程出网诊断、抓包工作流与外部隧道验证工具
 
